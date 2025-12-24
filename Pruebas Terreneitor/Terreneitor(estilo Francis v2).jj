@@ -1,0 +1,551 @@
+options {
+    IGNORE_CASE = true;
+    static = false;
+    UNICODE_INPUT = true;
+}
+// el parser, aquí creamos la clase que nos ayudará a utilizar el .jj, al igual que recibirá como parámetro el nombre del archivo de código fuente que analizará
+PARSER_BEGIN(Terreneitor)
+import java.io.*;
+import java.util.*;
+
+public class Terreneitor {
+
+    private static File Ejercicio;
+
+    public static void main(String[] args) {
+	// el código fuente está en los argumentos cuando mandas a llamar el programa en el cmd
+        Ejercicio = new File(args[0]);
+        try {
+            TerreneitorTokenManager lexicManager = new TerreneitorTokenManager(new SimpleCharStream(new FileReader(Ejercicio)));
+            Terreneitor parser = new Terreneitor(lexicManager);
+            Token token;
+            try {
+                parser.PROGRAMA();
+            } catch (Exception ex) {
+                System.out.println("Error sintáctico"+ex);
+            }
+        } catch (TokenMgrError exa) {
+            System.err.println("Error de token");
+        } catch (FileNotFoundException exb) {
+            System.err.println("No se pudo encontrar el archivo de código fuente");
+        }
+	System.out.println("Fin de la revisión");
+    }
+}
+// reemplazar el método getNextToken del archivo Terreneitor.java para que funcione correctamente el Terreneitor léxico
+PARSER_END(Terreneitor)
+TOKEN_MGR_DECLS : {
+        public Token getNextTokenB() {
+        boolean bandera = false;
+        Token matchedToken = null;
+        int curPos = 0;
+        boolean eofReached = false;
+        int invalidTokenStartLine = -1;
+        int invalidTokenStartColumn = -1;
+
+        while (!eofReached) {
+            try {
+                curChar = input_stream.BeginToken();
+            } catch (java.io.IOException e) {
+                jjmatchedKind = 0;
+                jjmatchedPos = -1;
+                matchedToken = jjFillToken();
+                return matchedToken;
+            }
+
+            try {
+                input_stream.backup(0);
+                while (curChar <= 32 && (0x100002600L & (1L << curChar)) != 0L) {
+                    curChar = input_stream.BeginToken();
+                }
+            } catch (java.io.IOException e1) {
+                continue;
+            }
+            jjmatchedKind = 0x7fffffff;
+            jjmatchedPos = 0;
+            curPos = jjMoveStringLiteralDfa0_0();
+            
+            if (jjmatchedKind != 0x7fffffff) {
+                if (jjmatchedPos + 1 < curPos) {
+                    input_stream.backup(curPos - jjmatchedPos - 1);
+                }
+                
+                if ((jjtoToken[jjmatchedKind >> 6] & (1L << (jjmatchedKind & 077))) != 0L) {
+                    matchedToken = jjFillToken();
+                    return matchedToken;
+                }
+                
+            } else {
+                if (invalidTokenStartLine == -1) {
+                    invalidTokenStartLine = input_stream.getEndLine();
+                    invalidTokenStartColumn = input_stream.getEndColumn();
+                    System.out.println("Error léxico encontrado en línea " + invalidTokenStartLine + ", columna " + invalidTokenStartColumn + " se encontró un: " + curChar);
+                    System.out.println("Para corregir el error elimina el carácter inválido");
+                }
+            }
+            try {
+                input_stream.readChar();
+                
+            } catch (java.io.IOException e1) {
+                eofReached = true;
+                
+            }
+            
+        }
+        matchedToken = jjFillToken();
+        matchedToken.kind = TerreneitorTokenManager.EOF;
+        return matchedToken;
+    }
+}
+SKIP : {
+    " " | "\t" | "\r" | "\n" | "\r\n"
+}
+
+//TOKEN = Palabras Reservadas
+
+TOKEN : //Inicios
+{
+	<MOSTRAR : "mostrar"> //print
+	|<ESCRIBIR : "escribir"> //Scanner
+	|<PRIVADO: "privado">
+	|<PUBLICO: "publico">
+	|<ESTATICO: "estatico">
+	|<RETORNAR: "retorna">
+	
+}
+
+TOKEN : //Condicionales
+{
+	<SI : "si">
+	|<SINO : "sino">
+	|<SELECCIONA : "selecciona">
+	|<CASO : "caso">
+	|<TERMINAR: "acaba">
+	|<DEFECTO : "defecto">
+}
+
+TOKEN : //Ciclos
+{
+	<HACER : "hacer">
+	|<MIENTRAS : "mientras">
+	|<PARA : "para">
+}
+
+TOKEN : //Tipo de datos
+{
+	<ENTERO: "entero">
+	|<FLOTANTE: "flotante">
+	|<CADENA: "cadena">
+	|<VAR : "var">
+	|<BOOLEAN: "bool">
+}
+
+TOKEN : //Signos de puntuación
+{
+	<IPAREN : "("> 
+	|<DPAREN : ")"> 
+	|<ILLA : "{">
+	|<DLLA : "}">
+	|<ICOR : "[">
+	|<DCOR : "]"> 
+	|<PYC : ";"> 
+	|<PUNTO: ".">
+	|<PYP : ":">
+	|<COMA: ",">
+}
+
+TOKEN : //OPERADORES
+{
+	<SUMA: "+">
+	|<RESTA: "-">
+	|<MULTIPLICACION: "*">
+	|<DIVISION : "/">
+	|<MODULO : "%">
+}
+
+TOKEN : //Operadores logicos
+{
+	<Y : "&&">
+	|<O : "||">
+	|<NO : "!">
+}
+
+TOKEN : //Operadores relacionales
+{
+	<MAYOR : "<">
+	|<MENOR : ">">
+	|<IGUAL : "=">
+	|<DESIGUAL: "<>">
+	|<MAYOR_IG: "<=">
+	|<MENOR_IG: ">=">
+	|<IGUALDAD: "==">
+	|<INC: "inc">
+	|<DEC: "dec">
+	|<VACIO: "vacio">
+}
+
+TOKEN : //BOOLEAN
+{
+	<VERDADERO: "verdadero"> 
+	|<FALSO: "falso">
+}
+
+TOKEN : //Matriz y vector
+{
+	<VECTOR: "vector">
+	|<MATRIZ: "matriz">
+}
+
+TOKEN: //FUNCIONES DE CLASES
+{
+    <PROC: "proc">
+    | <FUNC: "func">
+}
+
+TOKEN : //Constantes
+{
+	<LETRA: ["a"-"z","A"-"Z"]>
+	|<NUMERO: ["0"-"9"]>
+}
+
+TOKEN ://Identificador
+{
+	<IDENTIFICADOR: (["a"-"z", "A"-"Z", "á", "é", "í", "ó", "ú", "ñ", "Á", "É", "Í", "Ó", "Ú", "Ñ", "_"])
+	(["a"-"z", "A"-"Z", "0"-"9", "á", "é", "í", "ó", "ú", "ñ", "Á", "É", "Í", "Ó", "Ú", "Ñ", "_"])* >
+	|<VALOR_ENTERO:(<NUMERO>)+>
+	|<VALOR_FLOTANTE: (<NUMERO>)+"."(<NUMERO>)+>
+	|<VALOR_CADENA: "\""(~["\""])*"\"">
+	
+}
+
+TOKEN : {
+    < ERROR : ~[] > 
+}
+
+
+void NOMBRE():
+{}
+{
+	(<IDENTIFICADOR>)+
+}
+
+void PROGRAMA():
+{}
+{
+	NOMBRE()
+	<ILLA>
+	(EJERCICIOS())+
+	<DLLA>
+	<EOF>
+}
+
+void EJERCICIOS():
+{}
+{
+		IMPRESION()
+		|ESCANER()
+		|OPERACIONARIT()
+		|VECTOR()
+		|MATRICES()
+		|DECISION()
+		|DECLARARVAR()
+		|SI()
+		|CASOS()
+		|PARA()
+		|SIGNOS_RELACIONALES()
+}
+
+void DECLARARVAR():{}
+{
+	try{<VAR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	TIPO_DE_DATO()
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	((
+	try{<IGUAL>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(
+	try{<NUMERO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	|VALOR()))?)
+	try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void TIPO_DE_DATO():
+{}
+{
+	try{<ENTERO>|<FLOTANTE>|<CADENA>} catch (ParseException e){System.out.println("\nDespués de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void VALOR():
+{}
+{
+	try{<VALOR_ENTERO>|<VALOR_FLOTANTE>|<VALOR_CADENA>} catch (ParseException e){System.out.println("\nDespués de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void IMPRESION():
+{}
+{
+	try{<MOSTRAR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IGUAL>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{((<VALOR_CADENA>)|(<IDENTIFICADOR>)|(<LETRA>)|<NUMERO>)} catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<DPAREN>} catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<PYC>} catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void ESCANER(): //Scanner
+{}
+{
+	try{<ESCRIBIR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<DPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void SIGNOS_RELACIONALES():
+{}
+{
+	try{<MAYOR>|<MENOR>|<DESIGUAL>|<MAYOR_IG>|<MENOR_IG>|<IGUALDAD>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void SIGNOS_OPERACIONES():
+{}
+{
+	try{<SUMA>|<RESTA>|<MULTIPLICACION>|<DIVISION>|<MODULO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void SI():
+{}
+{	
+	try{<SI>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(CONDICION())
+	try{<DPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<ILLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(EJERCICIOS())+
+	try{<DLLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(SINO())*
+}
+
+void SINO():
+{}
+{
+	try{<SINO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<ILLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(EJERCICIOS())+
+	try{<DLLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void CONDICION():
+{}
+{
+	try{(VALOR()|<NUMERO>|<IDENTIFICADOR>)}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	SIGNOS_RELACIONALES()
+	try{(VALOR()|<NUMERO>|<IDENTIFICADOR>)}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(LOGICA())*
+}
+
+void LOGICA():
+{}
+{
+		COMPARADOR()VALOR()SIGNOS_RELACIONALES()VALOR()
+}
+
+void COMPARADOR():
+{}
+{
+	try{<Y>|<O>|<NO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void OPERACIONARIT():
+{}
+{
+	(try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IGUAL>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{(<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>)}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	SIGNOS_OPERACIONES()
+	try{(<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>)}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");})+
+	try{(<IGUAL>(<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>))*}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void OPERACIONLOG():
+{}
+{
+	try{<BOOLEAN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IGUAL>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	CONDICIONLOG()
+	try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void CONDICIONLOG():
+{}
+{
+		VALOR()COMPARADOR()VALOR()
+}
+
+void PARA():
+{}
+{
+	try{<PARA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<ENTERO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IGUAL>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{(<NUMERO>|<VALOR_ENTERO>)}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	SIGNOS_RELACIONALES()
+	try{(<NUMERO>|<VALOR_ENTERO>)}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{(<SUMA><SUMA>|<RESTA><RESTA>)}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<DPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<ILLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	EJERCICIOS()
+	try{<DLLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void OPINCDEC():
+{}
+{
+	try{<INC>|<DEC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void DECISION():
+{}
+{
+	try{<HACER>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	CONDICION()
+	try{<DPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<ILLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(EJERCICIOS())+
+	try{<DLLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(try{<MIENTRAS>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<LETRA>|(<IDENTIFICADOR>)+}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	SIGNOS_RELACIONALES()
+	(try{<VALOR_ENTERO>|<NUMERO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");})
+	try{<DPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	IMPRESION())*
+}
+
+void CASOS():
+{}
+{
+	TIPO_DE_DATO()
+	try{<LETRA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IGUAL>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		(try{VALOR()|<NUMERO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");})
+		try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		try{<SELECCIONA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		try{<IPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		try{<LETRA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		try{<DPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		try{<ILLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		(try{<CASO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		try{<NUMERO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		try{<PYP>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		IMPRESION()
+		try{<TERMINAR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");})+
+		try{<DEFECTO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		try{<PYP>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+		(IMPRESION())*
+		try{<DLLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void VECTOR():
+{}
+{
+	try{<VECTOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<ICOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<LETRA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<DCOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IGUAL>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<ICOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(VALOR()
+	|try{<NUMERO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");})
+	try{<DCOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void MATRICES():
+{}
+{
+	try{<MATRIZ>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<ICOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	((VALOR()
+	|try{<NUMERO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");})+)
+	try{<DCOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void PROCEDIMIENTOS() : {}
+{
+    try{<PROC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	PalabrasReservadas()
+	try{<VACIO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<DPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<ILLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(EJERCICIOS())+
+	try{<DLLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void FUNCIONES() : {}
+{
+    try{<FUNC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	PalabrasReservadas()TIPO_DE_DATO()
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	PARAMETROS()
+	try{<DPAREN>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<ILLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(EJERCICIOS())*
+	RETORNO()
+	try{<DLLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void RETORNO() : {}
+{
+    try{<RETORNAR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	VALOR()
+	try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void PARAMETROS() : {}
+{
+	TIPO_DE_DATO()
+    try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(try{<COMA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	TIPO_DE_DATO()
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");})*
+}
+
+void ARREGLO() : {}
+{
+    try{<ICOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	TIPO_DE_DATO()
+	try{<IDENTIFICADOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<DCOR>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<IGUAL>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<ILLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(try{<NUMERO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	|VALOR())+
+	(try{<COMA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	(try{<NUMERO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	|VALOR()))*
+	try{<DLLA>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+	try{<PYC>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}
+
+void PalabrasReservadas() : {}
+{
+    try{<PUBLICO>|<PRIVADO>|<ESTATICO>}catch (ParseException ex){System.out.println("\nError sintáctico. Después de: '" + token.image + "'\nEn línea " + token.beginLine + ", columna " + token.beginColumn + ".\nSe esperaba: \n");}
+}

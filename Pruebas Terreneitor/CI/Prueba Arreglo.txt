@@ -1,0 +1,3 @@
+inicio{
+[entero  tilín] = {1,1,10,8,2};
+}

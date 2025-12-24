@@ -1,0 +1,5 @@
+inicio{
+para(entero hola =  0; hola==2; hola++){
+mostrar = ("Hola tonotos");
+}
+}

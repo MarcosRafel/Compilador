@@ -1,0 +1,15 @@
+inicio{
+mostrar = ("Bienvenido a este compilador");
+var entero hóla1;
+var entero holá2;
+var entero hola;
+mostrar = ("Ingresa el primer valor");
+escribir (hóla1);
+mostrar = ("Ingresa el segundo valor");
+escribir (holá2);
+hola = hóla1 + holá2;
+si (hola > 30){
+mostrar = ("Tu suma es mayor a 30");
+}sino{mostrar = ("No es mayor a 30");}
+}
+

@@ -1,0 +1,669 @@
+options {
+    IGNORE_CASE = true;
+    STATIC = false;
+    BUILD_PARSER = true;
+    ERROR_REPORTING = true;
+    LOOKAHEAD = 1;
+}
+
+PARSER_BEGIN(Terreneitor)
+import java.io.*;
+import java.util.ArrayList;
+
+public class Terreneitor {
+    static ArrayList<String> tabla = TerreneitorTokenManager.tablaErrores;
+
+    public static void main(String[] args) {
+        try {
+            String TerreneitorArchivo = args[0];
+            FileReader lector = new FileReader(TerreneitorArchivo);
+            Terreneitor parser = new Terreneitor(lector);
+
+            parser.parse(TerreneitorArchivo);
+
+            if (tabla.size() != 0) {
+                System.out.println("\n\t~°Error al compilar°~");
+                for (String error : tabla) {
+                    System.out.println(error);
+                }
+            } else {
+                System.out.println("\t ~°Todo joya°~");
+            }
+        } catch (FileNotFoundException fe) {
+            System.out.println(fe.getMessage());
+        } catch (IOException io) {
+            System.out.println(io.getMessage());
+        }
+    }
+
+    public void parse(String TerreneitorArchivo) throws IOException {
+        Token token;
+        int columna = 1;
+        FileReader lector = new FileReader(TerreneitorArchivo);
+        TerreneitorTokenManager analizador = new TerreneitorTokenManager(new SimpleCharStream(lector));
+			
+		// Analizar los tokens para recolectar errores léxicos
+		while ((token = analizador.getNextToken()).kind != TerreneitorConstants.EOF) {
+			if (token.specialToken != null) {
+                String specialTokenImage = token.specialToken.image;
+                for (int i = 0; i < specialTokenImage.length(); i++) {
+                    if (specialTokenImage.charAt(i) == '\n') {
+                        columna = 1;
+                    }
+                }
+            }
+			
+			if (token.kind == TerreneitorConstants.ERROR) {
+				tabla.add("\nError léxico: Caracter no reconocido '" + token.image+"' en línea " + token.beginLine +", columna " + token.beginColumn + ".  \nFavor de colocar un caracter válido.");
+			}else {
+				columna += token.image.length();
+			}
+		}
+
+        try {
+            PROGRAMA();  // Aquí comienza el análisis de la gramática
+        } catch (ParseException e) {
+            tabla.add(manejarErrorSintactico(e));
+        }
+	}
+    String manejarErrorSintactico(ParseException e) {
+        Token tok = e.currentToken;
+        StringBuilder titulo = new StringBuilder("\nError sintáctico cerca de '" + tok.image + "' en línea " + tok.beginLine + ", columna " + tok.beginColumn + ".\nSe esperaba: ");
+
+        for (int[] sequence : e.expectedTokenSequences) {
+            for (int tokenIndex : sequence) {
+                titulo.append(TerreneitorConstants.tokenImage[tokenIndex]).append(" ");
+            }
+            titulo.append("\n");
+        }
+
+        return titulo.toString();
+    }
+
+    // ✅ Agrega esta función dentro del bloque Java, justo aquí
+    void recuperar() {
+        Token t;
+        do {
+            t = getNextToken();
+        } while (!t.image.equals(";") && !t.image.equals("}") && t.kind != TerreneitorConstants.EOF);
+    }
+}
+PARSER_END(Terreneitor)
+
+
+SKIP :
+{
+	" "
+	|"\r"
+	|"\t"
+	|"\n"
+}
+
+TOKEN : //Palabras reservadas
+{
+	<INICIAL: "principal publica estatica vacia">
+	|<ESCRIBIR : "escribir"> //print
+	|<LEER : "leer"> //Scanner
+	|<VAR : "var">
+	|<Boolean: "bool">
+	|<PRIVADO: "privado">
+	|<PUBLICO: "publico">
+	|<ESTATICO: "estatico">
+	|<RETORNAR: "retorna">
+	
+}
+
+TOKEN : //Condicionales
+{
+	<SI : "si">
+	|<SINO : "sino">
+	|<SELECCIONA : "selecciona">
+	|<CASO : "caso">
+	|<TERMINAR: "acaba">
+	|<DEFECTO : "defecto">
+}
+
+TOKEN : //Ciclos
+{
+	<HACER : "hacer">
+	|<MIENTRAS : "mientras">
+	|<PARA : "para">
+}
+
+TOKEN : //Tipo de datos
+{
+	<ENTERO: "entero">
+	|<FLOTANTE: "decimal">
+	|<CADENA: "cadena">
+}
+
+TOKEN : //Signos de puntuación
+{
+	<IPAREN : "("> 
+	|<DPAREN : ")"> 
+	|<ILLA : "{">
+	|<DLLA : "}">
+	|<ICOR : "[">
+	|<DCOR : "]"> 
+	|<PYC : ";"> 
+	|<PUNTO: ".">
+	|<PYP : ":">
+	|<COMA: ",">
+}
+
+TOKEN : //OPERADORES
+{
+	<SUMA: "+">
+	|<RESTA: "-">
+	|<MULTIPLICACION: "*">
+	|<DIVISION : "/">
+	|<MODULO : "%">
+}
+
+TOKEN : //Operadores logicos
+{
+	<Y : "&&">
+	|<O : "||">
+	|<NO : "!">
+}
+
+TOKEN : //Operadores relacionales
+{
+	<MAYOR : "<">
+	|<MENOR : ">">
+	|<IGUAL : "=">
+	|<DESIGUAL: "<>">
+	|<MAYOR_IG: "<=">
+	|<MENOR_IG: ">=">
+	|<IGUALDAD: "==">
+	|<INC: "inc">
+	|<DEC: "dec">
+	|<VACIO: "vacio">
+}
+
+TOKEN : //Boolean
+{
+	<VERDADERO: "verdadero"> 
+	|<FALSO: "falso">
+}
+
+TOKEN : //Matriz y vector
+{
+	<VECTOR: "vector">
+	|<MATRIZ: "matriz">
+}
+
+TOKEN:
+{
+	<MATE: "mate">
+	|<CLASELIST: "listas">
+	|<CLASEALT: "aleatorio">
+	|<CLASETIEMP: "tiempo">
+}
+
+TOKEN: //FUNCIONES DE CLASES
+{
+    <FUNCALT: (<CLASEALT>)"."("siguiente"|"equitativo")>
+    | <FUNCLIST: (<CLASELIST>)"."("limpia"|"clona"|"copia"|"regresa")>
+    | <FUNCTIEMP: (<CLASETIEMP>)"."("inicio"|"fin")>
+    | <FUNCMAT: (<MATE>)"."("abs"|"acos"|"acosh"|"tan"|"cos"|"sen"|"random"|"sqrt")>
+    | <PROC: "proc">
+    | <FUNC: "func">
+}
+
+TOKEN : //Constantes
+{
+	<letra: ["a"-"z","A"-"Z"]>
+	|<acento: ["á","é","í","ó","ú","ñ"]>
+	|<numero: ["0"-"9"]>
+}
+
+TOKEN ://Identificador
+{
+	//<IDENTIFICADOR:(< letra >| "_") (< letra >|< numero >|<acento>|"_" )* >
+	<IDENTIFICADOR: (["a"-"z", "A"-"Z", "á", "é", "í", "ó", "ú", "ñ", "Á", "É", "Í", "Ó", "Ú", "Ñ", "_"])
+        (["a"-"z", "A"-"Z", "0"-"9", "á", "é", "í", "ó", "ú", "ñ", "Á", "É", "Í", "Ó", "Ú", "Ñ", "_"])* >
+	|<VALOR_ENTERO:(<numero>)+>
+	|<VALOR_FLOTANTE: (<numero>)+"."(<numero>)+>
+	|<VALOR_CADENA: "\""(~["\""])*"\"">
+	
+}
+
+TOKEN : {
+    < ERROR : ~[] > 
+}
+
+TOKEN_MGR_DECLS : {
+    static ArrayList<String> tablaErrores = new ArrayList<String>();
+} 
+
+void NOMBRE():
+{}
+{
+	try{
+		(<IDENTIFICADOR>)+
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+}
+
+void PROGRAMA():
+{}
+{
+	try{
+		NOMBRE()<ILLA>MAIN()<DLLA><EOF>
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+}
+
+void MAIN():
+{}
+{
+	try{
+		<INICIAL><IPAREN><DPAREN><ILLA>
+		(EJERCICIOS())+<DLLA>
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void EJERCICIOS():
+{}
+{
+	try{
+		IMPRESION()
+		|ESCANER()
+		|OPERACIONARIT()
+		|VECTOR()
+		|MATRICES()
+		|DECISION()
+		|DECLARARVAR()
+		|SI()
+		|CASOS()
+		|PARA()
+		|SIGNOS_RELACIONALES()
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+}
+
+void DECLARARVAR():{}
+{
+	try{
+	//(<VAR>TIPO_DE_DATO()<IDENTIFICADOR><PYC>)+(<IGUAL>(<numero>|VALOR())<PYC>)*
+	//(<VAR>TIPO_DE_DATO()<IDENTIFICADOR>)+((<IGUAL>(<numero>|VALOR()))*<PYC>)
+	(<VAR>TIPO_DE_DATO()<IDENTIFICADOR>((<IGUAL>(<numero>|VALOR()))?)<PYC>)+
+			} catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+}
+
+void TIPO_DE_DATO():
+{}
+{
+	try{
+	<ENTERO>|<FLOTANTE>|<CADENA>
+	    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void VALOR():
+{}
+{
+	try{
+	<VALOR_ENTERO>|<VALOR_FLOTANTE>|<VALOR_CADENA>
+	    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void IMPRESION():
+{}
+{
+	try{
+	<ESCRIBIR><IGUAL><IPAREN>((<VALOR_CADENA>)|(<IDENTIFICADOR>)|(<letra>)|<numero>)<DPAREN><PYC>
+	    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void ESCANER(): //Scanner
+{}
+{
+	try{
+	<LEER><IPAREN><IDENTIFICADOR><DPAREN><PYC>
+	    }catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void SIGNOS_RELACIONALES():
+{}
+{
+	try{
+		<MAYOR>
+		|<MENOR>
+		|<DESIGUAL>
+		|<MAYOR_IG>
+		|<MENOR_IG>
+		|<IGUALDAD>
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void SIGNOS_OPERACIONES():
+{}
+{
+	try{
+		<SUMA>|<RESTA>|<MULTIPLICACION>|<DIVISION>|<MODULO>
+	} catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void SI():
+{}
+{	
+	try{
+		<SI><IPAREN>(CONDICION())
+		<DPAREN>	<ILLA>
+		(EJERCICIOS())+<DLLA>(SINO())*
+		
+	
+	} catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void SINO():
+{}
+{
+	try{
+		<SINO><ILLA>(EJERCICIOS())+<DLLA>
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+void CONDICION():
+{}
+{
+	try{
+		(VALOR()|<numero>|<IDENTIFICADOR>)
+		SIGNOS_RELACIONALES()
+		(VALOR()|<numero>|<IDENTIFICADOR>)(LOGICA())*
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void LOGICA():
+{}
+{
+	try{
+		COMPARADOR()VALOR()SIGNOS_RELACIONALES()VALOR()
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void COMPARADOR():
+{}
+{
+	try{
+		<Y>
+		|<O>
+		|<NO>
+	} catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void OPERACIONARIT():
+{}
+{
+	try{
+		//((<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>)SIGNOS_OPERACIONES()
+//(<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>))+<IGUAL>(<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>)
+//<PYC>
+(<IDENTIFICADOR>TIPO_DE_DATO()<IGUAL>(<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>)SIGNOS_OPERACIONES()
+(<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>))+(<IGUAL>(<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>))*
+<PYC>
+    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void OPERACIONLOG():
+{}
+{
+	try{
+		<Boolean><IDENTIFICADOR><IGUAL>CONDICIONLOG()<PYC>
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void CONDICIONLOG():
+{}
+{
+	try{
+		VALOR()COMPARADOR()VALOR()
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void PARA():
+{}
+{
+	try{
+	<PARA><IPAREN>BUCLE()
+	<DPAREN><ILLA>(EJERCICIOS())+<DLLA>
+	    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void BUCLE():
+{}
+{
+	try{
+		TIPO_DE_DATO()PARA_IGUAL()<PYC>
+		COMPARACION()<PYC>OPINCDEC()<IDENTIFICADOR>
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void COMPARACION():
+{}
+{
+	try{
+		<IDENTIFICADOR>SIGNOS_RELACIONALES()VALOR()
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void PARA_IGUAL():
+{}
+{
+
+	try{	
+		<IDENTIFICADOR><IGUAL><ENTERO>
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void OPINCDEC():
+{}
+{
+	try{
+		<INC>|<DEC>
+	}catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void DECISION():
+{}
+{
+	try{
+	<HACER><IPAREN>CONDICION()<DPAREN>
+	<ILLA>(EJERCICIOS())+<DLLA>
+	(<MIENTRAS><IPAREN><letra>SIGNOS_RELACIONALES()(<VALOR_ENTERO>|<numero>)<DPAREN><PYC>
+	IMPRESION())*
+	    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void CASOS():
+{}
+{
+	try{
+		TIPO_DE_DATO()<letra><IGUAL>(VALOR()|<numero>)<PYC>
+		<SELECCIONA><IPAREN><letra><DPAREN><ILLA>
+		(<CASO><numero><PYP>
+		IMPRESION()
+		<TERMINAR><PYC>)+
+		<DEFECTO><PYP>
+		(IMPRESION())*<DLLA>
+	} catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void VECTOR():
+{}
+{
+	try{
+	<VECTOR><IDENTIFICADOR><ICOR><letra><DCOR><IGUAL><ICOR>(VALOR()|<numero>)<DCOR><PYC>
+	    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void MATRICES():
+{}
+{
+	try{
+	<MATRIZ><IDENTIFICADOR><ICOR>((VALOR()|<numero>)+)<DCOR><PYC>
+	    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void Procedimientos() : {}
+{
+    try{
+        <PROC>PalabrasReservadas()<VACIO><IDENTIFICADOR><IPAREN><DPAREN>
+        <ILLA>
+        (EJERCICIOS())+
+        <DLLA>
+    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void Funciones() : {}
+{
+    try{
+        <FUNC>PalabrasReservadas()TIPO_DE_DATO()<IDENTIFICADOR><IPAREN>PARAMETROS()<DPAREN>
+        <ILLA>
+        (EJERCICIOS())*
+        RETONRO()
+        <DLLA>
+    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void RETONRO() : {}
+{
+    try{
+        <RETORNAR>VALOR()<PYC>
+    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void PARAMETROS() : {}
+{
+    try{
+        TIPO_DE_DATO()<IDENTIFICADOR>(<COMA>TIPO_DE_DATO()<IDENTIFICADOR>)*
+    } catch (ParseException e){
+    tabla.add(manejarErrorSintactico(e));
+    recuperar();
+}
+
+}
+
+void PalabrasReservadas() : {}
+{
+    <PUBLICO>
+    | <PRIVADO>
+    | <ESTATICO>
+}

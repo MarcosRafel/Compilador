@@ -1,0 +1,1094 @@
+options {
+    IGNORE_CASE = true;
+    STATIC = false;
+    BUILD_PARSER = true;
+    ERROR_REPORTING = true;
+    LOOKAHEAD = 1;
+}
+
+PARSER_BEGIN(Terreneitor)
+import java.io.*;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.UUID;
+
+public class Terreneitor {
+	static String labelFalse = "";
+	static String labelEnd = "";
+	static int labelCount = 0;
+	
+	static ArrayList<String> tabla = TerreneitorTokenManager.tablaErrores;
+
+    public static void main(String[] args) {
+        try {
+		CodigoIntermedio.reset();
+        String Ejemplo = args[0];
+        TerreneitorTokenManager lexicManager = new TerreneitorTokenManager(new SimpleCharStream(new FileReader(codigoFuente)));
+        analizador parser = new analizador(lexicManager);
+        Token token;
+		GeneradorCodigoObjeto.abreArchivo();
+        parser.PROGRAMA();
+
+            if (tabla.size() != 0) {
+                System.out.println("\n\t~°Error al compilar°~");
+                for (String error : tabla) {
+                    System.out.println(error);
+                }
+            } else {
+                System.out.println("\n\t ~°Compiló correctamente°~");
+				CodigoIntermedio.exportToFile("CI.txt");
+
+				try {// Ejecuta optimización automática
+					CodigoIntermedioOptimizado.optimize("CI.txt", "CI_Optimizado.txt");
+					
+					System.out.println("Código intermedio guardado en: CI_Optimizado.txt");
+				} catch (IOException e) {
+			System.out.println("Error al optimizar el código intermedio: " + e.getMessage());
+				}
+            }
+			GeneradorCodigoObjeto.cierraArchivo();
+        } catch (FileNotFoundException fe) {
+            System.out.println(fe.getMessage());
+        } catch (IOException io) {
+            System.out.println(io.getMessage());
+        }
+    }
+
+    public void parse(String Ejemplo) throws IOException {
+        Token token;
+        int columna = 1;
+        FileReader lector = new FileReader(Ejemplo);
+        TerreneitorTokenManager analizador = new TerreneitorTokenManager(new SimpleCharStream(lector));
+			
+		// Analizar los tokens para recolectar errores léxicos
+		while ((token = analizador.getNextToken()).kind != TerreneitorConstants.EOF) {
+			if (token.specialToken != null) {
+                String specialTokenImage = token.specialToken.image;
+                for (int i = 0; i < specialTokenImage.length(); i++) {
+                    if (specialTokenImage.charAt(i) == '\n') {
+                        columna = 1;
+                    }
+                }
+            }
+			
+			if (token.kind == TerreneitorConstants.ERROR) {
+				tabla.add("\n - Error léxico: Caracter no reconocido '" + token.image+"' en línea " + token.beginLine +", columna " + token.beginColumn + ".  \nFavor de colocar un caracter válido.");
+			}else {
+				columna += token.image.length();
+			}
+		}
+
+        try {
+            PROGRAMA();  // Aquí comienza el análisis de la gramática
+        } catch (ParseException e) {
+            tabla.add(manejarErrorSintactico(e));
+        }
+	}
+    String manejarErrorSintactico(ParseException e) {
+        Token tok = e.currentToken;
+        StringBuilder titulo = new StringBuilder("\n ! Error sintáctico. Después de : '" + tok.image + "', que está en la línea " + tok.beginLine + ", columna " + tok.beginColumn + ".\nSe esperaba: \n");
+
+        for (int[] sequence : e.expectedTokenSequences) {
+            for (int tokenIndex : sequence) {
+                titulo.append(TerreneitorConstants.tokenImage[tokenIndex]).append(" ");
+            }
+            titulo.append("\n");
+        }
+
+        return titulo.toString();
+    }
+
+    void recuperar() {
+        Token t;
+        do {
+            t = getNextToken();
+        } while (!t.image.equals(";") && !t.image.equals("}") && t.kind != TerreneitorConstants.EOF);
+    }
+}
+PARSER_END(Terreneitor)
+
+/*------------------------------------------TOKENS--------------------------------------*/
+/*Los números que aparecen comentados en cada token, 
+es el  el identificador numérico del tipo de token que fue reconocido por el analizador léxico, 
+según el orden y la declaración de tus TOKEN. El nombre es "kind".
+Sirven para el archivo "Semantico.java"*/
+
+SKIP : //Los espacios en blanco
+{
+	" "
+	|"\r"
+	|"\t"
+	|"\n"
+}
+
+SKIP :
+{
+	<COMENTARIO: "//" (~["\n", "\r"])*>
+}
+
+//TOKEN = Palabras Reservadas
+
+TOKEN : //Inicios
+{
+	<MOSTRAR : "mostrar"> //print 6
+	|<ESCRIBIR : "escribir"> //Scanner 7
+	|<PRIVADO: "privado">//8
+	|<PUBLICO: "publico">//9
+	|<ESTATICO: "estatico">//10
+	|<RETORNAR: "retorna">//11
+	
+}
+
+TOKEN : //Condicionales
+{
+	<SI : "si">//12
+	|<SINO : "sino">//13
+	|<SELECCIONA : "selecciona">//14
+	|<CASO : "caso">//15
+	|<TERMINAR: "acaba">//16
+	|<DEFECTO : "defecto">//17
+}
+
+TOKEN : //Ciclos
+{
+	<HACER : "hacer">//18
+	|<MIENTRAS : "mientras">//19
+	|<PARA : "para">//20
+}
+
+TOKEN : //Tipo de datos
+{
+	<ENTERO: "entero">//21
+	|<FLOTANTE: "flotante">//22
+	|<CADENA: "cadena">//23
+	|<VAR : "var">//24
+	|<BOOLEAN: "booleano">//25
+}
+
+TOKEN : //Signos de puntuación
+{
+	<IPAREN : "("> //26
+	|<DPAREN : ")"> //27
+	|<ILLA : "{">//28
+	|<DLLA : "}">//29
+	|<ICOR : "[">//30
+	|<DCOR : "]">//31 
+	|<PYC : ";"> //32
+	|<PUNTO: ".">//33
+	|<PYP : ":">//34
+	|<COMA: ",">//35
+}
+
+TOKEN : //OPERADORES
+{
+	<SUMA: "+">//36
+	|<RESTA: "-">//37
+	|<MULTIPLICACION: "*">//38
+	|<DIVISION : "/">//39
+	|<MODULO : "%">//40
+}
+
+TOKEN : //Operadores logicos
+{
+	<Y : "&&">//41
+	|<O : "||">//42
+	|<NO : "!">//43
+}
+
+TOKEN : //Operadores relacionales
+{
+	<MAYOR : "<">//44
+	|<MENOR : ">">//45
+	|<IGUAL : "=">//46
+	|<DESIGUAL: "<>">//47
+	|<MAYOR_IG: "<=">//48
+	|<MENOR_IG: ">=">//49
+	|<IGUALDAD: "==">//50
+}
+
+TOKEN : //BOOLEAN
+{
+	<VERDADERO: "verdadero"> //51
+	|<FALSO: "falso">//52
+}
+
+TOKEN: //FUNCIONES DE CLASES
+{
+    <FUNC: "func">//53
+}
+
+TOKEN : //Constantes
+{
+	<LETRA: ["a"-"z","A"-"Z", "á", "é", "í", "ó", "ú", "ñ", "Á", "É", "Í", "Ó", "Ú", "Ñ"]>//54
+	|<NUMERO: ["0"-"9"]>//55
+}
+
+TOKEN ://Identificador
+{
+	<NOMBREVAR: (<NUMERO>)*(<LETRA>)+(<NUMERO>)*>//56
+	|<IDENTIFICADOR:"'"(["a"-"z", "A"-"Z", "á", "é", "í", "ó", "ú", "ñ", "Á", "É", "Í", "Ó", "Ú", "Ñ", "_"])+"'">//57
+	|<VALOR_ENTERO:(<NUMERO>)+>//58
+	|<VALOR_FLOTANTE: (<NUMERO>)+"."(<NUMERO>)+>//59
+	|<VALOR_CADENA: "\""(~["\""])*"\"">//60
+	
+}
+
+TOKEN : {
+    < ERROR : ~[] > 
+}
+
+TOKEN_MGR_DECLS : {
+    static ArrayList<String> tablaErrores = new ArrayList<String>();
+	public Token getNextTokenB() {
+        boolean bandera = false;
+        Token matchedToken = null;
+        int curPos = 0;
+        boolean eofReached = false;
+        int invalidTokenStartLine = -1;
+        int invalidTokenStartColumn = -1;
+
+        while (!eofReached) {
+            try {
+                curChar = input_stream.BeginToken();
+            } catch (java.io.IOException e) {
+                jjmatchedKind = 0;
+                jjmatchedPos = -1;
+                matchedToken = jjFillToken();
+                return matchedToken;
+            }
+
+            try {
+                input_stream.backup(0);
+                while (curChar <= 32 && (0x100002600L & (1L << curChar)) != 0L) {
+                    curChar = input_stream.BeginToken();
+                }
+            } catch (java.io.IOException e1) {
+                continue;
+            }
+            jjmatchedKind = 0x7fffffff;
+            jjmatchedPos = 0;
+            curPos = jjMoveStringLiteralDfa0_0();
+            
+            if (jjmatchedKind != 0x7fffffff) {
+                if (jjmatchedPos + 1 < curPos) {
+                    input_stream.backup(curPos - jjmatchedPos - 1);
+                }
+                
+                if ((jjtoToken[jjmatchedKind >> 6] & (1L << (jjmatchedKind & 077))) != 0L) {
+                    matchedToken = jjFillToken();
+                    return matchedToken;
+                }
+                
+            } else {
+                if (invalidTokenStartLine == -1) {
+                    invalidTokenStartLine = input_stream.getEndLine();
+                    invalidTokenStartColumn = input_stream.getEndColumn();
+                    System.out.println("Error léxico encontrado en línea " + invalidTokenStartLine + ", columna " + invalidTokenStartColumn + " se encontró un: " + curChar);
+                    System.out.println("Para corregir el error elimina el carácter inválido");
+                }
+            }
+            try {
+                input_stream.readChar();
+                
+            } catch (java.io.IOException e1) {
+                eofReached = true;
+                
+            }
+            
+        }
+        matchedToken = jjFillToken();
+        matchedToken.kind = TerreneitorTokenManager.EOF;
+        return matchedToken;
+    }
+} 
+
+void NOMBRE():{}
+{
+	try{
+		(<IDENTIFICADOR>)+
+	}catch (ParseException e){
+		tabla.add(manejarErrorSintactico(e));
+		recuperar();
+	}
+}
+
+void PROGRAMA():
+{
+	Semantico.setTables();
+}
+{
+	try{
+		NOMBRE()<ILLA>(EJERCICIOS())+<DLLA><EOF>
+	}catch (ParseException e){
+		tabla.add(manejarErrorSintactico(e));
+		recuperar();
+	}
+}
+
+void EJERCICIOS():{}
+{
+	try{
+		IMPRESION()
+		|ESCANER()
+		|OPERACIONARIT()
+		|MIENTRAS()
+		|DECISION()
+		|DECLARARVAR()
+		|SI()
+		|CASOS()
+		|PARA()
+		|ARREGLO()
+		|FUNCIONES()
+	}catch (ParseException e){
+		tabla.add(manejarErrorSintactico(e));
+		recuperar();
+	}
+}
+/*------------------------------------------PRIMARIOS--------------------------------------*/
+
+void IMPRESION() : //PRINT
+{ 
+	Token id = null;
+	String error = "";
+}
+{
+    try {
+			<MOSTRAR> <IGUAL> <IPAREN> 
+			(
+			id = <NOMBREVAR>
+			|id = <LETRA>
+			|<VALOR_CADENA>
+			|<IDENTIFICADOR>
+			|<NUMERO>
+			)
+		{
+		if (id != null) {
+			error = Semantico.checaVariable(id); // Verifica si la variable fue declarada
+			if (!error.equals("")) {
+				tabla.add(error);
+			} else {
+				CodigoIntermedio.addQuadruple("mostrar", id.image, "", "");
+			}
+		} else {
+			// Para valores literales directamente (VALOR_CADENA, IDENTIFICADOR, NUMERO)
+			// Aquí asumimos que el token literal está en la posición actual (getToken(0))
+			String literal = getToken(0).image;
+			CodigoIntermedio.addQuadruple("mostrar", literal, "", "");
+			GeneradorCodigoObjeto.escribeCodigo("cout << " + literal + " << endl;\n");
+		}
+		}
+			<DPAREN> <PYC>
+    } catch (ParseException e) {
+        tabla.add(manejarErrorSintactico(e));
+        recuperar();
+    }
+}
+
+void ESCANER() : //SCANNER
+{ 
+	Token id = null;
+	String error = "";
+}
+{
+    try {
+			<ESCRIBIR> <IPAREN>
+			(
+			id = <NOMBREVAR>
+			|id = <LETRA>
+			|<IDENTIFICADOR>
+			)
+			<DPAREN> <PYC>
+		{
+		if (id != null) {
+			error = Semantico.checaVariable(id); // Verifica si la variable fue declarada
+			if (!error.equals("")) {
+				tabla.add(error);
+			} else {
+				CodigoIntermedio.addQuadruple("escribir", "", "", id.image); //Genera cuádruplo para escanear entrada del usuario
+				GeneradorCodigoObjeto.generaInput(id.image);
+			}
+		} else {
+			// Si el token no es variable, no puede almacenar entrada → error
+			tabla.add("~ Error Semántico. Entrada no válida. Solo se puede escanear en variables previamente declaradas.");
+		}
+		}
+    } catch (ParseException e) {
+        tabla.add(manejarErrorSintactico(e));
+        recuperar();
+    }
+}
+
+void DECLARARVAR() : // Declaramos variables
+{ 
+	Token id;
+	Token var1;
+	Token var2 = null;
+	String error1 = "", error2 = "";
+}
+{
+    try {
+			<VAR>
+			(
+			var1 = <ENTERO>
+			|var1 = <FLOTANTE>
+			|var1 = <CADENA>
+			|var1 = <BOOLEAN>
+			)
+			(
+			id = <NOMBREVAR>
+			|id = <LETRA>
+			)
+			(
+			<IGUAL>
+			(
+			var2 = <NUMERO>
+			|var2 = <VALOR_ENTERO>
+			|var2 = <VALOR_FLOTANTE>
+			|var2 = <IDENTIFICADOR>
+			|var2 = <VALOR_CADENA>
+			|var2 = <VERDADERO>
+			|var2 = <FALSO>
+			|var2 = <LETRA>
+			)
+			)?
+			<PYC>
+		{
+		// Inserta símbolo en tabla semántica
+		error1 = Semantico.insertaSimbolo(id, var1.kind);
+		if (!error1.equals("")) tabla.add(error1);
+
+		// Verifica la asignación si existe
+		if (var2 != null) {
+		error2 = Semantico.checaAsignacion(id, var2);
+		if (!error2.equals("")) tabla.add(error2);
+		if (error1.equals("") && error2.equals("")) { //Si no hay errores, genera código intermedio
+			CodigoIntermedio.addQuadruple("=", var2.image, "", id.image);
+		}
+		} else {
+		if (error1.equals("")) {
+			CodigoIntermedio.addQuadruple("", var1.image, "", id.image);
+		}
+		}
+		GeneradorCodigoObjeto.escribeDeclaracion(var1.image, id.image);
+GeneradorCodigoObjeto.escribeInicializacion(id.image, var2.image);
+
+		}
+    } catch (ParseException e) {
+        tabla.add(manejarErrorSintactico(e));
+        recuperar();
+    }
+}
+
+void OPERACIONARIT() :
+{
+    Token id;
+    Token var1 = null;
+    Token var2 = null;
+    String op = "";
+    String error1 = "", error2 = "";
+    String temp1 = "", temp2 = "", resultTemp = "";
+}
+{
+    try {
+			(
+			id = <NOMBREVAR>
+			|id = <LETRA>
+			)
+			<IGUAL>
+			(<IPAREN>)*
+			(
+			var1 = <NOMBREVAR>
+			|var1 = <LETRA>
+			|var1 = <NUMERO>
+			|var1 = <VALOR_ENTERO>
+			|var1 = <VALOR_FLOTANTE>
+			)
+			(
+            op = SIGNOS_OPERACIONES()
+            (<IPAREN>)*
+            (
+			var2 = <NOMBREVAR>
+			|var2 = <LETRA>
+			|var2 = <NUMERO>
+			|var2 = <VALOR_ENTERO>
+			|var2 = <VALOR_FLOTANTE>
+            )
+            (<DPAREN>)*
+		{
+		// Validación semántica
+		error1 = Semantico.checaVariable(id);
+		if (!error1.equals("")) tabla.add(error1);
+		if (var1 != null && var2 != null) {
+			error2 = Semantico.validaOperacion(id, var1, var2);
+			if (!error2.equals("")) tabla.add(error2);
+		}
+		// Generación de código intermedio
+		temp1 = var1.image;
+		temp2 = var2.image;
+		resultTemp = CodigoIntermedio.newTemp();
+		CodigoIntermedio.addQuadruple(op, temp1, temp2, resultTemp);
+		CodigoIntermedio.addQuadruple("=", resultTemp, " ", id.image);
+		}
+			)+
+			<PYC>
+    } catch (ParseException e) {
+        tabla.add(manejarErrorSintactico(e));
+        recuperar();
+    }
+}
+
+void SI() : 
+{
+    Token id = null;
+    String error = "";
+    String val1, val2, operador, temp;
+    String labelFalse = CodigoIntermedio.newLabel();
+    String labelEnd = CodigoIntermedio.newLabel();
+} 
+{
+    try {
+			<SI> <IPAREN>
+			(
+			id = <NOMBREVAR> 
+			|id = <LETRA>
+			|<NUMERO>          
+			|<VALOR_ENTERO> 
+			|<VALOR_FLOTANTE>
+			)
+        {
+        val1 = id.image;
+        }
+			SIGNOS_RELACIONALES()
+        {
+        operador = token.image;
+        }
+			(
+			id = <NOMBREVAR>
+			|id = <LETRA>           
+			|<VALOR_ENTERO> 
+			|<NUMERO> 
+			|<VALOR_FLOTANTE>
+			|<VERDADERO>
+			|<FALSO>
+			)
+        {
+		val2 = id.image;
+		//GENERA COMPARACIÓN y SALTO antes de los bloques
+		temp = CodigoIntermedio.newTemp();
+		CodigoIntermedio.addQuadruple(operador, val1, val2, temp);
+		CodigoIntermedio.addQuadruple("si", temp, "", labelFalse);
+        }
+			<DPAREN> 
+			<ILLA>
+			(EJERCICIOS())+ 
+        {
+		CodigoIntermedio.addQuadruple("goto", "", "", labelEnd); // saltar al final después del if
+        }
+			<DLLA> 
+        {
+		CodigoIntermedio.addQuadruple("final", "", "", labelFalse); // etiqueta else (se alcanza si if falla)
+        }
+			(SINO())*
+        {
+		CodigoIntermedio.addQuadruple("final", "", "", labelEnd); // etiqueta final
+        }
+		{
+		error = Semantico.checaVariable(id);
+		if (!error.equals("")) tabla.add(error);
+		}
+    } catch (ParseException e) {
+        tabla.add(manejarErrorSintactico(e));
+        recuperar();
+    }
+}
+
+void CASOS(): //SWITCH-CASE
+{
+	Token id;
+	Token valorCaso;
+	Token mensaje; // Para capturar el mensaje a imprimir
+	String error = "";
+	String switchVar = "";
+	String etiquetaFin = CodigoIntermedio.newLabel();
+	String etiquetaDefecto = CodigoIntermedio.newLabel();
+
+	List<String> etiquetasCasos = new ArrayList<String>();
+	List<String> valoresCasos = new ArrayList<String>();
+	List<String> mensajesCasos = new ArrayList<String>();
+	List<String> instruccionesDefecto = new ArrayList<String>();
+}
+{
+	try {
+			<SELECCIONA> <IPAREN>
+			(id = <NOMBREVAR> | id = <LETRA>)
+		{
+		error = Semantico.checaVariable(id);
+		if (!error.equals("")) tabla.add(error);
+		switchVar = id.image;
+		}
+			<DPAREN> <ILLA>
+
+		// CASOS
+			(
+			<CASO>
+			(valorCaso = <NUMERO> | valorCaso = <VALOR_ENTERO>)
+		{
+		String etq = CodigoIntermedio.newLabel();
+		etiquetasCasos.add(etq);
+		valoresCasos.add(valorCaso.image);
+		}
+			<PYP>
+			<MOSTRAR> <IGUAL> <IPAREN> 
+			mensaje = <VALOR_CADENA> 
+			<DPAREN> <PYC>
+			<TERMINAR> <PYC>
+		{
+		mensajesCasos.add(mensaje.image);
+		}
+			)+
+		// DEFECTO
+			<DEFECTO> <PYP>
+			(
+			<MOSTRAR> <IGUAL> <IPAREN> 
+			mensaje = <VALOR_CADENA> 
+			<DPAREN> <PYC>
+		{
+		instruccionesDefecto.add(mensaje.image);
+		}
+			)*
+			<DLLA>
+		{
+		for (int i = 0; i < valoresCasos.size(); i++) {
+			CodigoIntermedio.addQuadruple("caso", switchVar, valoresCasos.get(i), etiquetasCasos.get(i));
+		}
+		CodigoIntermedio.addQuadruple("goto", "", "", etiquetaDefecto);
+		
+		for (int i = 0; i < etiquetasCasos.size(); i++) {
+			CodigoIntermedio.addQuadruple("etiqueta", "", "", etiquetasCasos.get(i));
+			CodigoIntermedio.addQuadruple("mostrar", mensajesCasos.get(i), "", "");
+			CodigoIntermedio.addQuadruple("goto", "", "", etiquetaFin);
+		}
+		CodigoIntermedio.addQuadruple("etiqueta", "", "", etiquetaDefecto);
+		for (String msg : instruccionesDefecto) {
+			CodigoIntermedio.addQuadruple("mostrar", msg, "", "");
+		}
+		CodigoIntermedio.addQuadruple("final", "", "", etiquetaFin);
+		}
+	} catch (ParseException e){
+		tabla.add(manejarErrorSintactico(e));
+		recuperar();
+	}
+}
+
+void PARA() :
+{
+    Token varInit;
+    Token initValue;
+    Token compVar;
+    Token compValue;
+    Token incVarLeft;
+    Token incVarRight;
+    Token incValue;
+
+    String loopStartLabel = CodigoIntermedio.newLabel();
+    String exitLabel = CodigoIntermedio.newLabel();
+}
+{
+    try {
+        <PARA> <IPAREN>
+        (varInit = <NOMBREVAR> | varInit = <LETRA>)
+        (SIGNOS_OPERACIONES() | <IGUAL>)
+        (initValue = <NUMERO> | initValue = <VALOR_ENTERO>)
+        <PYC>
+    {
+        CodigoIntermedio.addQuadruple("asignar", initValue.image, "", varInit.image);
+
+        // Generar parte de la estructura del for en C++
+        GeneradorCodigoObjeto.escribeCodigo("for (" + varInit.image + " = " + initValue.image + "; ");
+    }
+
+        (compVar = <NOMBREVAR> | compVar = <LETRA>)
+        SIGNOS_RELACIONALES()
+        (compValue = <NUMERO> | compValue = <VALOR_ENTERO>)
+        <PYC>
+    {
+        CodigoIntermedio.addQuadruple("para", compVar.image, compValue.image, exitLabel);
+        GeneradorCodigoObjeto.escribeCodigo(compVar.image + " " + token.image + " " + compValue.image + "; ");
+    }
+
+        (incVarLeft = <NOMBREVAR> | incVarLeft = <LETRA>)
+        <IGUAL>
+        (incVarRight = <NOMBREVAR> | incVarRight = <LETRA>)
+        <SUMA>
+        (incValue = <VALOR_ENTERO> | incValue = <NUMERO>)
+        <DPAREN>
+    {
+        GeneradorCodigoObjeto.escribeCodigo(incVarLeft.image + " = " + incVarRight.image + " + " + incValue.image + ") {\n");
+    }
+
+        <ILLA>
+        (EJERCICIOS())+
+        <DLLA>
+    {
+        CodigoIntermedio.addQuadruple("añadir", incVarRight.image, incValue.image, incVarLeft.image);
+        CodigoIntermedio.addQuadruple("goto", "", "", loopStartLabel);
+        CodigoIntermedio.addQuadruple("etiqueta", "", "", exitLabel);
+
+        // Cierra el bloque for
+        GeneradorCodigoObjeto.escribeCodigo("}\n");
+    }
+    } catch (ParseException e) {
+        tabla.add(manejarErrorSintactico(e));
+        recuperar();
+    }
+}
+
+void MIENTRAS() : 
+{
+    Token id1 = null;
+    Token id2 = null;
+    Token tempToken;
+    String val1 = "", val2 = "", operador = "", temp = "";
+    String error = "";
+    String labelStart = CodigoIntermedio.newLabel();
+    String labelFalse = CodigoIntermedio.newLabel();
+}
+{
+    try {
+        // Etiqueta de inicio del ciclo
+        {
+		CodigoIntermedio.addQuadruple("etiqueta", "", "", labelStart);
+        }
+			<MIENTRAS> <IPAREN>
+        // Primer operando de la condición
+			(
+            id1 = <NOMBREVAR>
+		{
+		val1 = id1.image;
+		}
+            |id1 = <LETRA>
+		{
+		val1 = id1.image;
+		}
+			)
+			SIGNOS_RELACIONALES()
+        {
+		operador = token.image;
+        }
+
+        // Segundo operando de la condición
+			(
+            id2 = <NOMBREVAR>
+		{
+		val2 = id2.image;
+		}
+            |id2 = <LETRA>
+		{
+		val2 = id2.image;
+		}
+            |tempToken = <VALOR_ENTERO>
+		{
+		val2 = tempToken.image;
+		}
+            |tempToken = <NUMERO>
+		{
+		val2 = tempToken.image;
+		}
+			)
+			<DPAREN> <ILLA>
+        {
+		// Generar comparación y salto si falso
+		temp = CodigoIntermedio.newTemp();
+		CodigoIntermedio.addQuadruple(operador, val1, val2, temp);
+		CodigoIntermedio.addQuadruple("mientras", temp, "", labelFalse);
+        }
+        // Cuerpo del ciclo
+			(EJERCICIOS())+
+        {
+		// Salto al inicio del ciclo
+		CodigoIntermedio.addQuadruple("goto", "", "", labelStart);
+		// Etiqueta para salir del ciclo
+		CodigoIntermedio.addQuadruple("etiqueta", "", "", labelFalse);
+
+		// Revisión semántica
+		error = Semantico.checaVariable(id1);
+		if (!error.equals("")) tabla.add(error);
+        }
+			<DLLA>
+    } catch (ParseException e) {
+        tabla.add(manejarErrorSintactico(e));
+        recuperar();
+    }
+}
+
+void DECISION(): {
+    Token id = null;
+    String val1 = "", val2 = "", operador = "", temp = "";
+    String error = "";
+    String labelStart = CodigoIntermedio.newLabel();
+    String labelEnd = CodigoIntermedio.newLabel();
+}
+{
+    try {
+        {
+		// Coloca la etiqueta al inicio del ciclo
+		CodigoIntermedio.addQuadruple("etiqueta", "", "", labelStart);
+        }
+			<HACER><IPAREN>CONDICION()<DPAREN><ILLA>
+			(EJERCICIOS())+
+			<DLLA>
+        {
+		temp = CodigoIntermedio.newTemp();
+		CodigoIntermedio.addQuadruple(operador, val1, val2, temp);
+		CodigoIntermedio.addQuadruple("hacer", temp, "", labelStart);
+		CodigoIntermedio.addQuadruple("etiqueta", "", "", labelEnd);
+        }
+    } catch (ParseException e) {
+        tabla.add(manejarErrorSintactico(e));
+        recuperar();
+    }
+}
+
+void ARREGLO() : 
+{
+	Token id;
+	Token valor;
+	List<String> elementos = new ArrayList<String>();
+	String error = "";
+}
+{
+    try{
+			<ICOR>
+			id = <NOMBREVAR>
+			<DCOR><IGUAL><ILLA>
+			(
+			valor = <NUMERO> 
+			|valor = <VALOR_ENTERO>
+			|valor = <VALOR_FLOTANTE>
+			|valor = <VALOR_CADENA>
+		{
+		elementos.add(valor.image);
+		}
+			)
+			(
+			<COMA> 
+			(
+			valor = <NUMERO> 
+			|valor = <VALOR_ENTERO>
+			|valor = <VALOR_FLOTANTE>
+			|valor = <VALOR_CADENA>
+			)
+		{
+		elementos.add(valor.image);
+		}
+			)*
+			<DLLA><PYC>
+		{
+		error = Semantico.checaVariable(id);
+		if (!error.equals("")) {
+			tabla.add(error);
+		} else {
+			for (int i = 0; i < elementos.size(); i++) {//Generar cuádruplas de inicialización arreglo
+				String pos = id.image + "[" + i + "]";
+				CodigoIntermedio.addQuadruple("=", elementos.get(i), "", pos);
+			}
+		}
+		}
+    } catch (ParseException e){
+        tabla.add(manejarErrorSintactico(e));
+        recuperar();
+	}
+}
+
+void FUNCIONES() :
+{
+    Token id;              // Nombre función
+    Token var1 = null;     // Tipo retorno
+    Token var2;            // Tipo parámetro actual
+    Token var3;            // Nombre parámetro actual
+    String error1 = "", error2 = "";
+    String functionLabel = "";
+}
+{
+    try {
+			<FUNC>
+			(
+			var1 = <ENTERO>
+			|var1 = <FLOTANTE>
+			)
+			(
+			id = <NOMBREVAR>
+			|id = <LETRA>
+			)
+        {
+		// Crear etiqueta función
+		functionLabel = "func_" + id.image;
+		CodigoIntermedio.addQuadruple("etiqueta", "", "", functionLabel);
+        }
+			<IPAREN>
+			(
+			var2 = <ENTERO>
+			|var2 = <FLOTANTE>
+			)
+			(
+            var3 = <NOMBREVAR>
+			|var3 = <LETRA>
+			)
+        {
+		error1 = Semantico.insertaSimbolo(var3, var2.kind);
+		if (!error1.equals("")) tabla.add(error1);
+		CodigoIntermedio.addQuadruple("func1", var3.image, "", "");
+        }
+			(
+            <COMA>
+            (
+            var2 = <ENTERO>
+            |var2 = <FLOTANTE>
+            )
+            (
+            var3 = <NOMBREVAR>
+            |var3 = <LETRA>
+            )
+		{
+		error1 = Semantico.insertaSimbolo(var3, var2.kind);
+		if (!error1.equals("")) tabla.add(error1);
+		CodigoIntermedio.addQuadruple("func2+", var3.image, "", "");
+		}
+			)*
+			<DPAREN>
+			<ILLA>
+			(
+            EJERCICIOS()
+			)*
+			<DLLA>
+        {
+		if (var1 != null) {
+			error2 = Semantico.insertaSimbolo(id, var1.kind);
+			if (!error2.equals("")) tabla.add(error2);
+		}
+		CodigoIntermedio.addQuadruple("endfunc", "", "", functionLabel);
+        }
+    } catch (ParseException e) {
+        tabla.add(manejarErrorSintactico(e));
+        recuperar();
+    }
+}
+
+/*------------------------------------------SECUNDARIOS--------------------------------------*/
+
+void TIPO_DE_DATO():{}
+{
+	try{
+		<ENTERO>|<FLOTANTE>|<CADENA>
+	} catch (ParseException e){
+		tabla.add(manejarErrorSintactico(e));
+		recuperar();
+	}
+}
+
+void VALOR():{}
+{
+	try{
+		<VALOR_ENTERO>|<VALOR_FLOTANTE>|<VALOR_CADENA>
+	} catch (ParseException e){
+		tabla.add(manejarErrorSintactico(e));
+		recuperar();
+	}
+}
+
+String SIGNOS_RELACIONALES() :
+{
+    Token op;
+}
+{
+		(
+		op = <MAYOR>
+		|op = <MENOR>
+		|op = <DESIGUAL>
+		|op = <MAYOR_IG>
+		|op = <MENOR_IG>
+		|op = <IGUALDAD>
+		)
+    {
+    return op.image;
+    }
+}
+
+String SIGNOS_OPERACIONES() :
+{
+    Token op;
+}
+{
+		(
+		op = <SUMA>
+		|op = <RESTA>
+		|op = <MULTIPLICACION>
+		|op = <DIVISION>
+		|op = <MODULO>
+		)
+    {
+    return op.image;
+    }
+}
+
+void COMPARADOR():{}
+{
+	try{
+		<Y>|<O>|<NO>
+	} catch (ParseException e){
+		tabla.add(manejarErrorSintactico(e));
+		recuperar();
+	}
+}
+
+void SINO() : {}
+{
+    try {
+        <SINO>
+        <ILLA>
+        (EJERCICIOS())+
+        <DLLA>
+    } catch (ParseException e) {
+        tabla.add(manejarErrorSintactico(e));
+        recuperar();
+    }
+}
+
+void CONDICION():
+{
+	Token id = null;
+	String error = "";
+}
+{
+	try{
+			(
+			id = <NOMBREVAR>
+			|id = <LETRA>
+			|VALOR()
+			|<NUMERO>
+			)
+			SIGNOS_RELACIONALES()
+			(
+			id = <NOMBREVAR>
+			|id = <LETRA>
+			|VALOR()|<NUMERO>
+			)(LOGICA())*
+		{
+		error = Semantico.checaVariable(id);
+		if (!error.equals("")) tabla.add(error);
+		}
+	}catch (ParseException e){
+		tabla.add(manejarErrorSintactico(e));
+		recuperar();
+	}
+}
+
+void LOGICA():{}
+{
+	try{
+		COMPARADOR()VALOR()SIGNOS_RELACIONALES()VALOR()
+	}catch (ParseException e){
+		tabla.add(manejarErrorSintactico(e));
+		recuperar();
+	}
+}

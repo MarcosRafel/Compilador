@@ -1,0 +1,14 @@
+inicio{
+var entero nose;
+mostrar =("Que tipo de dato quieres que sea tu variable?");
+mostrar =("1.Entero");
+mostrar =("2.Cadena");
+mostrar =("3.Flotante");
+escribir(nose);
+si(nose == 1){
+mostrar = ("Valor entero solo acepta numero sin .");
+}
+sino{
+mostrar = ("Es cadena por ende solo acepta letras");
+}
+}

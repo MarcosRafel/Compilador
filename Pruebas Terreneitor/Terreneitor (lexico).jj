@@ -1,0 +1,401 @@
+PARSER_BEGIN(Terreneitor)
+class Terreneitor
+{
+	public static void main (String[] args) throws ParseException
+	{
+		try
+		{
+			Terreneitor analizador = new Terreneitor(System.in);
+			analizador.PROGRAMA();
+			System.out.println("Analizador: perfecto");
+		}
+		catch(ParseException e)
+		{
+			System.out.println(e.getMessage());
+			System.out.println("Analizador: Se encontraron errores en el analisis"); //Si llega a haber errores
+		}
+	}
+}
+PARSER_END(Terreneitor)
+
+
+SKIP :
+{
+	" "
+	|"\r"
+	|"\t"
+	|"\n"
+}
+
+TOKEN : //Palabras reservadas
+{
+	<INICIAL: "principal publica estatica vacia">
+	|<ESCRIBIR : "escribir"> //print
+	|<LEER : "leer"> //Scanner
+	|<VAR : "var">
+	|<Boolean: "bool">
+	|<PRIVADO: "privado">
+	|<PUBLICO: "publico">
+	|<ESTATICO: "estatico">
+	|<RETORNAR: "retorna">
+	
+}
+
+TOKEN : //Condicionales
+{
+	<SI : "si">
+	|<SINO : "sino">
+	|<SELECCIONA : "selecciona">
+	|<CASO : "caso">
+	|<TERMINAR: "acaba">
+	|<DEFECTO : "defecto">
+}
+
+TOKEN : //Ciclos
+{
+	<HACER : "hacer">
+	|<MIENTRAS : "mientras">
+	|<PARA : "para">
+}
+
+TOKEN : //Tipo de datos
+{
+	<ENTERO: "entero">
+	|<FLOTANTE: "decimal">
+	|<CADENA: "cadena">
+}
+
+TOKEN : //Signos de puntuación
+{
+	<IPAREN : "("> 
+	|<DPAREN : ")"> 
+	|<ILLA : "{">
+	|<DLLA : "}">
+	|<ICOR : "[">
+	|<DCOR : "]"> 
+	|<PYC : ";"> 
+	|<PUNTO: ".">
+	|<PYP : ":">
+	|<COMA: ",">
+}
+
+TOKEN : //OPERADORES
+{
+	<SUMA: "+">
+	|<RESTA: "-">
+	|<MULTIPLICACION: "*">
+	|<DIVISION : "/">
+	|<MODULO : "%">
+}
+
+TOKEN : //Operadores logicos
+{
+	<Y : "&&">
+	|<O : "||">
+	|<NO : "!">
+}
+
+TOKEN : //Operadores relacionales
+{
+	<MAYOR : "<">
+	|<MENOR : ">">
+	|<IGUAL : "=">
+	|<DESIGUAL: "<>">
+	|<MAYOR_IG: "<=">
+	|<MENOR_IG: ">=">
+	|<IGUALDAD: "==">
+	|<INC: "inc">
+	|<DEC: "dec">
+	|<VACIO: "vacio">
+}
+
+TOKEN : //Boolean
+{
+	<VERDADERO: "verdadero"> 
+	|<FALSO: "falso">
+}
+
+TOKEN : //Matriz y vector
+{
+	<VECTOR: "vector">
+	|<MATRIZ: "matriz">
+}
+
+TOKEN:
+{
+	<MATE: "mate">
+	|<CLASELIST: "listas">
+	|<CLASEALT: "aleatorio">
+	|<CLASETIEMP: "tiempo">
+}
+
+TOKEN: //FUNCIONES DE CLASES
+{
+    <FUNCALT: (<CLASEALT>)"."("siguiente"|"equitativo")>
+    | <FUNCLIST: (<CLASELIST>)"."("limpia"|"clona"|"copia"|"regresa")>
+    | <FUNCTIEMP: (<CLASETIEMP>)"."("inicio"|"fin")>
+    | <FUNCMAT: (<MATE>)"."("abs"|"acos"|"acosh"|"tan"|"cos"|"sen"|"random"|"sqrt")>
+    | <PROC: "proc">
+    | <FUNC: "func">
+}
+
+TOKEN : //Constantes
+{
+	<letra: ["a"-"z","A"-"Z"]>
+	|<numero: ["0"-"9"]>
+}
+
+TOKEN ://Identificador
+{
+	//<IDENTIFICADOR:(< letra >| "_") (< letra >|< numero >|<acento>|"_" )* >
+	<IDENTIFICADOR: (["a"-"z", "A"-"Z", "á", "é", "í", "ó", "ú", "ñ", "Á", "É", "Í", "Ó", "Ú", "Ñ", "_"])
+        (["a"-"z", "A"-"Z", "0"-"9", "á", "é", "í", "ó", "ú", "ñ", "Á", "É", "Í", "Ó", "Ú", "Ñ", "_"])* >
+	|<VALOR_ENTERO:(<numero>)+>
+	|<VALOR_FLOTANTE: (<numero>)+"."(<numero>)+>
+	|<VALOR_CADENA: "\""(~["\""])*"\"">	
+}
+
+TOKEN : {
+    < ERROR : ~[] > 
+}
+ 
+
+void NOMBRE():
+{}
+{
+	(<IDENTIFICADOR>)+
+}
+
+void PROGRAMA():
+{}
+{
+NOMBRE()<ILLA>MAIN()<DLLA><EOF>
+}
+
+void MAIN():
+{}
+{
+		<INICIAL><IPAREN><DPAREN><ILLA>(EJERCICIOS())+<DLLA>
+}
+
+void EJERCICIOS():
+{}
+{
+		IMPRESION()
+		|ESCANER()
+		|OPERACIONARIT()
+		|VECTOR()
+		|MATRICES()
+		|DECISION()
+		|DECLARARVAR()
+		|SI()
+		|CASOS()
+		|PARA()
+		|SIGNOS_RELACIONALES()
+}
+
+void DECLARARVAR():{}
+{
+	//(<VAR>TIPO_DE_DATO()<IDENTIFICADOR><PYC>)+(<IGUAL>(<numero>|VALOR())<PYC>)*
+	//(<VAR>TIPO_DE_DATO()<IDENTIFICADOR>)+((<IGUAL>(<numero>|VALOR()))*<PYC>)
+	<VAR>TIPO_DE_DATO()<IDENTIFICADOR>((<IGUAL>(<numero>|VALOR()))?)<PYC>
+}
+
+void TIPO_DE_DATO():
+{}
+{
+	<ENTERO>|<FLOTANTE>|<CADENA>
+
+}
+
+void VALOR():
+{}
+{
+	<VALOR_ENTERO>|<VALOR_FLOTANTE>|<VALOR_CADENA>
+}
+
+void IMPRESION():
+{}
+{
+	<ESCRIBIR><IGUAL><IPAREN>((<VALOR_CADENA>)|(<IDENTIFICADOR>)|(<letra>)|<numero>)<DPAREN><PYC>
+}
+
+void ESCANER(): //Scanner
+{}
+{
+	<LEER><IPAREN><IDENTIFICADOR><DPAREN><PYC>
+}
+
+void SIGNOS_RELACIONALES():
+{}
+{
+	<MAYOR>
+	|<MENOR>
+	|<DESIGUAL>
+	|<MAYOR_IG>
+	|<MENOR_IG>
+	|<IGUALDAD>
+}
+
+void SIGNOS_OPERACIONES():
+{}
+{
+	<SUMA>|<RESTA>|<MULTIPLICACION>|<DIVISION>|<MODULO>
+}
+
+void SI():
+{}
+{	
+	<SI><IPAREN>(CONDICION())<DPAREN><ILLA>
+	(EJERCICIOS())+<DLLA>(SINO())*
+}
+
+void SINO():
+{}
+{
+	<SINO><ILLA>(EJERCICIOS())+<DLLA>
+}
+
+void CONDICION():
+{}
+{
+	(VALOR()|<numero>|<IDENTIFICADOR>)
+	SIGNOS_RELACIONALES()
+	(VALOR()|<numero>|<IDENTIFICADOR>)(LOGICA())*
+}
+
+void LOGICA():
+{}
+{
+	COMPARADOR()VALOR()SIGNOS_RELACIONALES()VALOR()
+}
+
+void COMPARADOR():
+{}
+{
+	<Y>
+		|<O>
+		|<NO>
+}
+
+void OPERACIONARIT():
+{}
+{
+//((<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>)SIGNOS_OPERACIONES()
+//(<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>))+<IGUAL>(<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>)
+//<PYC>
+(<IDENTIFICADOR>TIPO_DE_DATO()<IGUAL>(<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>)SIGNOS_OPERACIONES()
+(<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>))+(<IGUAL>(<numero>|<VALOR_ENTERO>|<VALOR_FLOTANTE>))*
+<PYC>
+}
+
+void OPERACIONLOG():
+{}
+{
+	<Boolean><IDENTIFICADOR><IGUAL>CONDICIONLOG()<PYC>
+}
+
+void CONDICIONLOG():
+{}
+{
+	VALOR()COMPARADOR()VALOR()
+}
+
+void PARA():
+{}
+{
+	<PARA><IPAREN>BUCLE()<DPAREN><ILLA>
+	(EJERCICIOS())+
+	<DLLA>
+}
+
+void BUCLE():
+{}
+{
+	TIPO_DE_DATO()PARA_IGUAL()<PYC>
+	COMPARACION()<PYC>OPINCDEC()<IDENTIFICADOR>
+}
+
+void COMPARACION():
+{}
+{
+	<IDENTIFICADOR>SIGNOS_RELACIONALES()VALOR()
+}
+
+void PARA_IGUAL():
+{}
+{
+	<IDENTIFICADOR><IGUAL><ENTERO>
+}
+
+void OPINCDEC():
+{}
+{
+	<INC>|<DEC>
+}
+
+void DECISION():
+{}
+{
+	<HACER><IPAREN>CONDICION()<DPAREN>
+	<ILLA>(EJERCICIOS())+<DLLA>
+	(<MIENTRAS><IPAREN><letra>SIGNOS_RELACIONALES()(<VALOR_ENTERO>|<numero>)<DPAREN><PYC>
+	IMPRESION())*
+}
+
+void CASOS():
+{}
+{
+	TIPO_DE_DATO()<letra><IGUAL>(VALOR()|<numero>)<PYC>
+		<SELECCIONA><IPAREN><letra><DPAREN><ILLA>
+		(<CASO><numero><PYP>
+		IMPRESION()
+		<TERMINAR><PYC>)+
+		<DEFECTO><PYP>
+		(IMPRESION())*<DLLA>
+}
+
+void VECTOR():
+{}
+{
+	<VECTOR><IDENTIFICADOR><ICOR><letra><DCOR><IGUAL><ICOR>(VALOR()|<numero>)<DCOR><PYC>
+}
+
+void MATRICES():
+{}
+{
+	<MATRIZ><IDENTIFICADOR><ICOR>((VALOR()|<numero>)+)<DCOR><PYC>
+}
+
+void Procedimientos() : {}
+{
+	<PROC>PalabrasReservadas()<VACIO><IDENTIFICADOR><IPAREN><DPAREN>
+	<ILLA>
+	(EJERCICIOS())+
+	<DLLA>
+}
+
+void Funciones() : {}
+{
+	<FUNC>PalabrasReservadas()TIPO_DE_DATO()<IDENTIFICADOR><IPAREN>PARAMETROS()<DPAREN><ILLA>
+        (EJERCICIOS())*
+        RETORNO()
+        <DLLA>
+}
+
+void RETORNO() : {}
+{
+	<RETORNAR>VALOR()<PYC>
+}
+
+void PARAMETROS() : {}
+{
+	TIPO_DE_DATO()<IDENTIFICADOR>(<COMA>TIPO_DE_DATO()<IDENTIFICADOR>)*
+}
+
+void PalabrasReservadas() : {}
+{
+    <PUBLICO>
+    | <PRIVADO>
+    | <ESTATICO>
+}
