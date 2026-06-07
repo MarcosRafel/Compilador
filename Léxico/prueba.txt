@@ -1,0 +1,86 @@
+//prueba
+prueba
+{
+	principal pública estática vacía(){
+	var entero a;
+	var decimal b = 5.5;
+	var entero c = "Hola";
+	var booleano bool = verdadero;
+ 	escribir = ("Hola");@
+ 	escribir = (\n);
+ 	escribir = (\t);
+ 	escribir = (\');
+ 	escribir = (\");
+ 	escribir = (\\);
+	escribir = (a);
+	escribir = (1)
+	leer (a);
+	leer(opción);
+
+		si(5<10){
+			leer(a);
+		}
+		si(a==5 && !b){
+			leer(d);
+		}
+		si(a>b){
+			leer(b);
+		}sino{
+			leer(a);
+		}
+
+	suma entero = 5+5;
+	resta entero = a-b;
+	multiplicar entero = a*b*c;
+
+		para(decimal a = 5; b < a; a inc){
+			escribir = ("Hola");
+		}
+		para(entero d = e; d < 5; a + 10){
+			escribir = ("Correcto");
+		}
+		
+		hacer{
+			multiplicación decimal = 3.14 * 5;
+		}
+		
+		mientras(a >= b){
+			divide decimal = c / d;
+		}
+		mientras(5 > c){
+			escribir = ("se repite");
+		}
+
+		selecciona(uno){
+			caso 1:
+			escribir = ("Caso 1");
+			acaba;
+			caso 10:
+			escribir = ("Caso 10");
+			acaba;
+			defecto:
+		}
+		
+	entero[] arreglouno = [10];
+	decimal[] arreglodos = {1,2};
+	entero[][] arreglotres = {3,4},{5,6,7,8};
+	
+		func entero sumauno(entero f, entero g){
+			retorna f + 5;
+		}
+	
+		proc vista(){
+			escribir = ("Caso cerrado");
+			retorna;
+		}
+		
+		pública{
+			escribir =("Hola");
+		}
+		
+		privada estática{
+			escribir =("Prueba");
+		}
+	retorna;
+	}
+}
