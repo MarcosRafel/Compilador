@@ -1,0 +1,328 @@
+PARSER_BEGIN(Terreneitor)
+
+import java.io.*; //librería para abrir y leer el código fuente(txt)
+import java.util.ArrayList; //librería para almacenar dinámicamente los errores
+
+public class Terreneitor {
+    static ArrayList<String> tabla = new ArrayList<String>(); //lista dinámica llamada "tabla" para recopilar los errores
+
+    public static void main(String[] args) {
+        try {
+            String TerreneitorArchivo = args[0]; //agarra el nombre o ruta del código fuente
+            
+			parse(TerreneitorArchivo);
+
+            if (tabla.size() != 0) { //una condición: si existe más de 1 error en la tabla, lo mostrará
+                System.out.println("\n\t~°Error al compilar°~\n\t");
+                for (String error : tabla) {
+                    System.out.println(error);
+                }
+            } else {
+                System.out.println("\t ~°Todo joya°~");
+            }
+        } catch (FileNotFoundException fe) { //cuando no exista archivos
+            System.out.println(fe.getMessage());
+        } catch (IOException io) { //cuando sea error general de entrada y salida durante la lectura
+            System.out.println(io.getMessage());
+        }
+    }
+	/*			---FASE LÉXICA--- 			*/
+    public static void parse(String TerreneitorArchivo) throws IOException {
+        Token token; //variable "token"
+        int columna = 1;
+        FileReader lector = new FileReader(TerreneitorArchivo); // es objeto ofrece una manera de leer los archivos de sistema de archivos del dispositivo.
+
+        TerreneitorTokenManager analizador = new TerreneitorTokenManager(new SimpleCharStream(lector)); //es el responsable de leer cada caracter que creamos en "Terreneitor.jj" y transformarlos en tokens reconocibles por el compilador
+			
+		// Analizar cada token para recolectar errores léxicos
+		while ((token = analizador.getNextToken()).kind != TerreneitorConstants.EOF) {
+			if (token.specialToken != null) {
+                String specialTokenImage = token.specialToken.image;
+                for (int i = 0; i < specialTokenImage.length(); i++) {
+                    if (specialTokenImage.charAt(i) == '\n') {
+                        columna = 1;
+                    }
+                }
+            }
+			
+			if (token.kind == TerreneitorConstants.ERROR) {
+				tabla.add("\nError léxico: Caracter no reconocido '" + token.image+"' en línea " + token.beginLine +", columna " + token.beginColumn + ".  \nFavor de colocar un caracter válido.");
+			}else {
+				columna += token.image.length();
+			}
+		}
+		lector.close();
+	}
+}
+
+PARSER_END(Terreneitor)
+
+SKIP :
+{
+	" "
+	|"\r"
+	|"\t"
+	|"\n"
+}
+
+SKIP :
+{
+	<COMENTARIO: "//" (~["\n", "\r"])*>
+}
+
+TOKEN : //Palabras iniciales
+{
+	<INICIAL: "principal pública estática vacía">
+	|<ESCRIBIR : "escribir"> //print
+	|<LEER : "leer"> //Scanner
+	|<PRIVADO: "privada">
+	|<PUBLICO: "pública">
+	|<ESTATICO: "estática">
+	|<RETORNAR: "retorna">
+}
+
+TOKEN : //Condicionales
+{
+	<SI : "si">
+	|<SINO : "sino">
+	|<SELECCIONA : "selecciona">
+	|<CASO : "caso">
+	|<TERMINAR: "acaba">
+	|<DEFECTO : "defecto">
+}
+
+TOKEN : //Ciclos
+{
+	<HACER : "hacer">
+	|<MIENTRAS : "mientras">
+	|<PARA : "para">
+}
+
+TOKEN : //Tipo de datos
+{	
+	<VAR : "var">
+	|<ENTERO: "entero">
+	|<FLOTANTE: "decimal">
+	|<BOOLEANO: "booleano">
+	|<CADENA: "cadena">
+}
+
+TOKEN : //Signos de puntuación
+{
+	<IPAREN : "("> 
+	|<DPAREN : ")"> 
+	|<ILLA : "{">
+	|<DLLA : "}">
+	|<ICOR : "[">
+	|<DCOR : "]"> 
+	|<PYC : ";"> 
+	|<PUNTO: ".">
+	|<PYP : ":">
+	|<COMA: ",">
+}
+
+TOKEN : //Secuencias de escape
+{
+	<SL : "\\n">
+	|<TAB : "\\t">
+	|<CD : "\\\"">
+	|<CS : "\\'">
+	|<BI : "\\\\">
+}
+
+TOKEN : //Operadores aritméticos
+{
+	<SUMA: "+">
+	|<RESTA: "-">
+	|<MULTIPLICACION: "*">
+	|<DIVISION : "/">
+	|<MODULO : "%">
+}
+
+TOKEN : //Operadores logicos
+{
+	<Y : "&&">
+	|<O : "||">
+	|<NO : "!">
+}
+
+TOKEN : //Operadores relacionales
+{
+	<MAYOR : "<">
+	|<MENOR : ">">
+	|<IGUAL : "=">
+	|<DESIGUAL: "<>">
+	|<MAYOR_IG: "<=">
+	|<MENOR_IG: ">=">
+	|<IGUALDAD: "==">
+	|<INC: "inc">
+	|<DEC: "dec">
+}
+
+TOKEN : //Boolean
+{
+	<VERDADERO: "verdadero"> 
+	|<FALSO: "falso">
+}
+
+TOKEN: //FUNCIONES DE CLASES
+{
+    <PROC: "proc">
+    | <FUNC: "func">
+}
+
+TOKEN : //Constantes
+{
+	<LETRA: ["a"-"z","A"-"Z"]>
+	|<NUMERO: ["0"-"9"]>
+	|<VALOR_ENTERO:(<NUMERO>)+>
+	|<VALOR_FLOTANTE: (<NUMERO>)+"."(<NUMERO>)+>
+}
+
+TOKEN ://Identificador
+{
+	<IDENTIFICADOR: (["a"-"z", "A"-"Z", "á", "é", "í", "ó", "ú", "ñ", "Á", "É", "Í", "Ó", "Ú", "Ñ", "_"])
+    (["a"-"z", "A"-"Z", "0"-"9", "á", "é", "í", "ó", "ú", "ñ", "Á", "É", "Í", "Ó", "Ú", "Ñ", "_"])* >
+	|<VALOR_CADENA: "\""(~["\""])*"\"">	
+}
+
+TOKEN : {
+    < ERROR : ~[] > 
+}
+
+void PROGRAMA():
+{}
+{
+	(<IDENTIFICADOR>)+
+	<ILLA>
+	<INICIAL><IPAREN><DPAREN><ILLA>
+	(EJERCICIOS())+
+	(<RETORNAR><PYC>)?
+	<DLLA>
+	<DLLA><EOF>
+}
+
+void EJERCICIOS():
+{}
+{
+	DECLARARVAR()
+	|IMPRESION()
+	|ESCANER()
+	|SI()
+	|OPERACIONARIT()
+	|PARA()
+	|HACER()
+	|MIENTRAS()
+	|CASOS()
+	|ARREGLOS()
+	|FUNCION()
+	|PROCEDIMIENTO()
+	|CLASES()
+}
+
+void DECLARARVAR():{}
+{
+	<VAR>(<ENTERO>|<FLOTANTE>|<CADENA>|<BOOLEANO>)(<IDENTIFICADOR>|<LETRA>)(<IGUAL>(<NUMERO>|(<VALOR_ENTERO>|<VALOR_FLOTANTE>|<VALOR_CADENA>|<VERDADERO>|<FALSO>)))?<PYC>
+}
+
+void IMPRESION(): //Print
+{}
+{
+	<ESCRIBIR><IGUAL><IPAREN>(<VALOR_CADENA>|<IDENTIFICADOR>|<LETRA>|<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<SL>|<TAB>|<CD>|<CS>|<BI>)<DPAREN><PYC>
+}
+
+void ESCANER(): //Scanner
+{}
+{
+	<LEER><IPAREN>(<IDENTIFICADOR>|<LETRA>)<DPAREN><PYC>
+}
+void SI(): //IF
+{}
+{	
+	<SI><IPAREN>
+	(((<VALOR_ENTERO>|<VALOR_FLOTANTE>)|<NUMERO>|<IDENTIFICADOR>|<LETRA>)
+	(<MAYOR>|<MENOR>|<DESIGUAL>|<MAYOR_IG>|<MENOR_IG>|<IGUALDAD>)
+	((<VALOR_ENTERO>|<VALOR_FLOTANTE>)|<NUMERO>|<IDENTIFICADOR>|<LETRA>)
+	((<Y>|<O>|<NO>)+((<IDENTIFICADOR>|<LETRA>)|(<VALOR_ENTERO>|<VALOR_FLOTANTE>)(<MAYOR>|<MENOR>|<DESIGUAL>|<MAYOR_IG>|<MENOR_IG>|<IGUALDAD>)(<VALOR_ENTERO>|<VALOR_FLOTANTE>)))*)
+	<DPAREN><ILLA>
+	(EJERCICIOS())+
+	<DLLA>(<SINO><ILLA>(EJERCICIOS())+<DLLA>)*
+}
+
+void OPERACIONARIT(): //Operaciones aritméticas
+{}
+{
+	(<IDENTIFICADOR>(<ENTERO>|<FLOTANTE>|<CADENA>)<IGUAL>(<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>|<LETRA>)(<SUMA>|<RESTA>|<MULTIPLICACION>|<DIVISION>|<MODULO>)
+	(<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>|<LETRA>))+((<SUMA>|<RESTA>|<MULTIPLICACION>|<DIVISION>|<MODULO>)(<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<IDENTIFICADOR>|<LETRA>))*
+	<PYC>
+}
+
+void PARA(): //FOR
+{}
+{
+	<PARA><IPAREN>
+	(<ENTERO>|<FLOTANTE>|<CADENA>)(<IDENTIFICADOR>|<LETRA>)<IGUAL>(<IDENTIFICADOR>|<LETRA>|<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>)<PYC>
+	(<IDENTIFICADOR>|<LETRA>|<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>)(<MAYOR>|<MENOR>|<DESIGUAL>|<MAYOR_IG>|<MENOR_IG>|<IGUALDAD>)(<IDENTIFICADOR>|<LETRA>|<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>)<PYC>(<IDENTIFICADOR>|<LETRA>)((<INC>|<DEC>)|((<SUMA>|<RESTA>|<MULTIPLICACION>|<DIVISION>|<MODULO>)(<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>))?)
+	<DPAREN><ILLA>
+	(EJERCICIOS())+
+	<DLLA>
+}
+
+void HACER(): //DO
+{}
+{
+	<HACER><ILLA>
+	(EJERCICIOS())+
+	<DLLA>
+}
+
+void MIENTRAS(): //WHILE
+{}
+{
+	<MIENTRAS><IPAREN>(<IDENTIFICADOR>|<LETRA>|<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>)(<MAYOR>|<MENOR>|<DESIGUAL>|<MAYOR_IG>|<MENOR_IG>|<IGUALDAD>)(<IDENTIFICADOR>|<LETRA>|<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>)<DPAREN><ILLA>
+	(EJERCICIOS())+
+	<DLLA>
+}
+
+void CASOS(): //CASE
+{}
+{
+	<SELECCIONA><IPAREN>(<LETRA>|<IDENTIFICADOR>)<DPAREN><ILLA>
+	(<CASO>(<NUMERO>|<VALOR_ENTERO>)<PYP>
+	IMPRESION()
+	<TERMINAR><PYC>)+
+	<DEFECTO><PYP>
+	(IMPRESION())*<DLLA>
+}
+
+void ARREGLOS(): //ARRAYS
+{}
+{
+	(<ENTERO>|<FLOTANTE>|<CADENA>)<ICOR><DCOR>(<ICOR><DCOR>)*(<IDENTIFICADOR>|<LETRA>)<IGUAL>
+	((<ICOR>(<NUMERO>|<VALOR_ENTERO>)<DCOR>)|(<ILLA>(<NUMERO>|<VALOR_ENTERO>)(<COMA>(<NUMERO>|<VALOR_ENTERO>))+<DLLA>)(<COMA><ILLA>(<NUMERO>|<VALOR_ENTERO>)(<COMA>(<NUMERO>|<VALOR_ENTERO>))+<DLLA>)*)<PYC>
+}
+
+void FUNCION(): //FUNCTION
+{}
+{
+	<FUNC>(<ENTERO>|<FLOTANTE>|<CADENA>)(<IDENTIFICADOR>|<LETRA>)<IPAREN>(<ENTERO>|<FLOTANTE>|<CADENA>)(<IDENTIFICADOR>|<LETRA>)(<COMA>(<ENTERO>|<FLOTANTE>|<CADENA>)(<IDENTIFICADOR>|<LETRA>))*<DPAREN><ILLA>
+	<RETORNAR>((<IDENTIFICADOR>|<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<LETRA>)((<SUMA>|<RESTA>|<MULTIPLICACION>|<DIVISION>|<MODULO>)(<IDENTIFICADOR>|<NUMERO>|<VALOR_ENTERO>|<VALOR_FLOTANTE>|<LETRA>))?)?<PYC>
+	<DLLA>
+}
+
+void PROCEDIMIENTO(): //procedure
+{}
+{
+	<PROC>(<IDENTIFICADOR>|<LETRA>)<IPAREN><DPAREN><ILLA>
+	(EJERCICIOS())+
+	(<RETORNAR><PYC>)?
+	<DLLA>
+}
+
+void CLASES():
+{}
+{
+	(<PUBLICO>|<PRIVADO>)(<ESTATICO>)* <ILLA>
+	(EJERCICIOS())+
+	<DLLA>
+}
